@@ -110,10 +110,15 @@ def probe(href: str, is_cog: bool, old: dict | None = None) -> dict:
                 rec[k] = old[k]
         return rec
     if is_cog and rec.get("status") == 200:
-        try:
-            rec["tif"] = tif_header(href)
-        except Exception as e:  # noqa: BLE001 - recorded, reported by the build
-            rec["tif_error"] = str(e)[:300]
+        for attempt in range(3):
+            try:
+                rec["tif"] = tif_header(href)
+                rec.pop("tif_error", None)
+                break
+            except Exception as e:  # noqa: BLE001 - recorded, reported by the build
+                rec["tif_error"] = str(e)[:300]
+                time.sleep(2 ** attempt)
+        if "tif_error" in rec:
             return rec
         # GDAL tags only files its COG driver wrote; others get the full
         # rio-cogeo check (tiling, IFD order, overviews).
@@ -156,21 +161,26 @@ def main() -> int:
     n = 0
     with ThreadPoolExecutor(WORKERS) as pool:
         futs = {pool.submit(probe, h, c, done.get(h)): h for h, c in todo.items()}
-        futs_cog = dict(todo)
         inconclusive: list[str] = []
         for fut in as_completed(futs):
             rec = fut.result()
             old = done.get(rec["href"])
-            # Inconclusive (no answer, or a header read that failed on an
-            # answered href): keep the last good record rather than drop the
-            # asset; with no earlier record the run fails, so a sync never
-            # publishes a catalog thinned by a passing outage.
-            if rec.get("status") is None or "tif_error" in rec:
-                if old and old.get("status") == 200 and ("tif" in old or not futs_cog[rec["href"]]):
-                    print(f"warn: inconclusive probe of {rec['href']}; keeping the earlier record", flush=True)
+            # No answer to the HEAD: keep the last record rather than drop the
+            # asset; an href with no earlier record fails the run, so a sync
+            # never publishes a catalog thinned by a passing outage. A header
+            # read that failed three times on an unchanged file also keeps
+            # the earlier good record; on a new or changed file the failure
+            # is recorded, and the build drops and lists the asset.
+            same = old and old.get("etag") == rec.get("etag") and old.get("size") == rec.get("size")
+            if rec.get("status") is None:
+                if old:
+                    print(f"warn: no answer from {rec['href']}; keeping the earlier record", flush=True)
                     rec = old
-                elif rec.get("status") is None:
+                else:
                     inconclusive.append(rec["href"])
+            elif "tif_error" in rec and same and "tif" in old:
+                print(f"warn: header read failed on unchanged {rec['href']}; keeping the earlier record", flush=True)
+                rec = old
             done[rec["href"]] = rec
             n += 1
             if n % 1000 == 0:

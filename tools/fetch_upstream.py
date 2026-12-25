@@ -39,7 +39,9 @@ def get(url: str, tries: int = 5) -> requests.Response:
                 time.sleep(2 ** attempt)
                 continue
             r.raise_for_status()
-        except requests.ConnectionError:
+        except requests.HTTPError:
+            raise
+        except requests.RequestException:  # connection errors and timeouts
             time.sleep(2 ** attempt)
     raise RuntimeError(f"GET {url} failed after {tries} tries")
 
@@ -88,10 +90,12 @@ def fetch_slds(out: Path, sources: list[str]) -> int:
     def one(h: str) -> None:
         try:
             (d / sld_name(h)).write_bytes(get(h).content)
-        except (RuntimeError, requests.HTTPError):
-            # A missing SLD leaves that collection on the fallback render;
-            # drop any copy from an earlier harvest so it is not reused.
+        except requests.HTTPError:
+            # Definitively missing (404, 403): that collection falls back to
+            # this mirror's render, and an earlier copy is not reused.
             (d / sld_name(h)).unlink(missing_ok=True)
+        except RuntimeError:
+            pass  # no answer: keep the copy from the last harvest, if any
 
     with ThreadPoolExecutor(WORKERS) as pool:
         list(pool.map(one, sorted(hrefs)))

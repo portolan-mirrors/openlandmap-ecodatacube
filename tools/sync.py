@@ -1,6 +1,6 @@
 """Bring the mirror up to date with OpenGeoHub's catalogs, then build.
 
-    python tools/sync.py --pull-only   # fetch the published state, no upstream reads
+    python tools/sync.py --pull-only   # build from the published state (upstream is read only to redraw a changed thumbnail)
     python tools/sync.py               # pull, re-read upstream, rebuild what changed
 
 The working state (the harvested STAC JSON, the asset probe, the checksums,
@@ -154,7 +154,7 @@ def redraw() -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--pull-only", action="store_true", help="build from the published state; read nothing upstream")
+    ap.add_argument("--pull-only", action="store_true", help="build from the published state; upstream is read only to redraw thumbnails whose render changed")
     ap.add_argument("--no-pull", action="store_true", help="use the local state as it is")
     ap.add_argument("--force", action="store_true",
                     help="re-read upstream even when no catalog or collection ETag moved (re-HEADs every asset)")

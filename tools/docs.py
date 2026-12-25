@@ -126,8 +126,11 @@ def render_section(default: dict | None, c: model.Coll) -> list[str]:
             out += ["", f"This mirror chose the render, not the publisher: the browser's `viridis` ramp with `rescale` "
                     f"{lo:g} to {hi:g}, because the data type allows no value table of a grey ramp that wide."]
         else:
-            out += ["", "This mirror chose the render, not the publisher: a grey value table over those stored values; "
-                    "values outside them draw transparent."]
+            out += ["", "This mirror chose the render, not the publisher: a grey value table that runs from dark "
+                    "to light between those stored values. Values below and above them take the end colours."]
+            if default.get("_table_range"):
+                a, b = default["_table_range"]
+                out[-1] += f" The table lists the values {a} to {b}; others draw transparent."
         return out
     if default.get("_transparent_values"):
         out += ["", "Stored values the SLD makes fully transparent stay transparent: "
