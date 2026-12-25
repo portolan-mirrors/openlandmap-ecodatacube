@@ -8,10 +8,14 @@ COG copy of each and keeps the upstream file as the item's `source` asset.
 
 Each output keeps the input's data type, nodata and grid, DEFLATE with a
 predictor, 512-pixel tiles and internal overviews (nearest for classes,
-average otherwise). A manifest records the input's ETag and size, so a rerun
-converts only files that changed upstream.
+average otherwise), and embedded band statistics. A manifest records the
+input's ETag and size and the CONVERT_VERSION of the options, so a rerun
+converts only files that are new or changed upstream. A copy made with older
+options is rebuilt only with --rebuild (about 30 GB of downloads), which a
+maintainer runs on a build machine before publishing the copies and state;
+the weekly job never passes it.
 
-Usage: python tools/convert.py PROBE.jsonl SRC_DIR OUT_DIR
+Usage: python tools/convert.py PROBE.jsonl SRC_DIR OUT_DIR [--rebuild]
 """
 
 from __future__ import annotations
@@ -65,6 +69,8 @@ def main() -> int:
     ap.add_argument("probe", type=Path)
     ap.add_argument("src", type=Path)
     ap.add_argument("out", type=Path)
+    ap.add_argument("--rebuild", action="store_true",
+                    help="also rebuild copies made with older conversion options")
     args = ap.parse_args()
     args.src.mkdir(parents=True, exist_ok=True)
     args.out.mkdir(parents=True, exist_ok=True)
@@ -77,12 +83,14 @@ def main() -> int:
         old = man.get(href)
         # The manifest is the record of what is published: the copy itself
         # is in the bucket, not on a CI runner, so an unchanged upstream file
-        # is converted again only when CONVERT_VERSION moves. That rebuild
-        # downloads about 30 GB: run it on a build machine and publish its
-        # state, not in the weekly job.
-        if (old and old["etag"] == r["etag"] and old["size"] == r["size"]
-                and old.get("version") == CONVERT_VERSION):
-            continue
+        # is converted again only with --rebuild after CONVERT_VERSION moves.
+        if old and old["etag"] == r["etag"] and old["size"] == r["size"]:
+            if old.get("version") == CONVERT_VERSION:
+                continue
+            if not args.rebuild:
+                print(f"notice: {name} was made with older options; keeping it (run with --rebuild "
+                      "on a build machine)", flush=True)
+                continue
         src = args.src / name
         if not src.exists() or src.stat().st_size != r["size"]:
             print(f"download {href}", flush=True)
