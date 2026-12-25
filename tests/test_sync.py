@@ -64,8 +64,9 @@ def check_probe(errors):
             errors.append(f"inconclusive HEAD dropped a known asset: rc={rc} {rec}")
         (up / "i.json").write_text(json.dumps({"assets": {
             "b": {"href": "https://h/new.png", "type": "image/png"}}}))
-        if probe_assets.main() != 1:
-            errors.append("a new href with no answer did not fail the probe")
+        for run in (1, 2):  # a rerun during the same outage must fail too
+            if probe_assets.main() != 1:
+                errors.append(f"a new href with no answer did not fail probe run {run}")
 
 
 def check_removed_collection(errors):

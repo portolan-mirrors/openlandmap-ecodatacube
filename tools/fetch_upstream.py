@@ -95,7 +95,12 @@ def fetch_slds(out: Path, sources: list[str]) -> int:
             # this mirror's render, and an earlier copy is not reused.
             (d / sld_name(h)).unlink(missing_ok=True)
         except RuntimeError:
-            pass  # no answer: keep the copy from the last harvest, if any
+            # No answer: keep the copy from the last harvest. Without one,
+            # fail, rather than publish this mirror's fallback as if the SLD
+            # had no colour map.
+            if not (d / sld_name(h)).exists():
+                raise
+            print(f"warn: no answer for {h}; keeping the last harvested copy", flush=True)
 
     with ThreadPoolExecutor(WORKERS) as pool:
         list(pool.map(one, sorted(hrefs)))

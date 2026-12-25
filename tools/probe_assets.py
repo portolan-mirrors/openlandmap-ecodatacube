@@ -117,7 +117,7 @@ def probe(href: str, is_cog: bool, old: dict | None = None) -> dict:
                 break
             except Exception as e:  # noqa: BLE001 - recorded, reported by the build
                 rec["tif_error"] = str(e)[:300]
-                time.sleep(2 ** attempt)
+                time.sleep(10 * (attempt + 1))
         if "tif_error" in rec:
             return rec
         # GDAL tags only files its COG driver wrote; others get the full
@@ -165,22 +165,21 @@ def main() -> int:
         for fut in as_completed(futs):
             rec = fut.result()
             old = done.get(rec["href"])
-            # No answer to the HEAD: keep the last record rather than drop the
-            # asset; an href with no earlier record fails the run, so a sync
-            # never publishes a catalog thinned by a passing outage. A header
-            # read that failed three times on an unchanged file also keeps
-            # the earlier good record; on a new or changed file the failure
-            # is recorded, and the build drops and lists the asset.
-            same = old and old.get("etag") == rec.get("etag") and old.get("size") == rec.get("size")
+            # No answer to the HEAD: keep the last good record rather than
+            # drop the asset. An href with no good record is left unrecorded
+            # and fails the run, so neither a sync nor a rerun publishes a
+            # catalog thinned by a passing outage. (A header read that fails
+            # three times on a new or changed file is recorded; the build
+            # drops the asset and lists it in dropped.json.)
             if rec.get("status") is None:
-                if old:
+                if old and old.get("status") == 200:
                     print(f"warn: no answer from {rec['href']}; keeping the earlier record", flush=True)
                     rec = old
                 else:
                     inconclusive.append(rec["href"])
-            elif "tif_error" in rec and same and "tif" in old:
-                print(f"warn: header read failed on unchanged {rec['href']}; keeping the earlier record", flush=True)
-                rec = old
+                    done.pop(rec["href"], None)
+                    n += 1
+                    continue
             done[rec["href"]] = rec
             n += 1
             if n % 1000 == 0:
