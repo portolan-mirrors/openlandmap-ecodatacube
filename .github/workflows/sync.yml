@@ -76,3 +76,33 @@ jobs:
       - name: Publish
         if: steps.sync.outputs.changed == 'true' && inputs.dry_run != true
         run: python3 tools/publish.py --confirm
+
+  # Every week, changed or not: run each documented query and pixel recipe
+  # against the published catalog and OpenGeoHub's COGs, so a guide whose
+  # stated result stopped holding fails here. No credentials.
+  verify:
+    needs: sync
+    if: needs.sync.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Point the work directories at the runner's temp
+        run: |
+          echo "MIRROR_WORK=$RUNNER_TEMP/work" >> "$GITHUB_ENV"
+          echo "MIRROR_UPSTREAM=$RUNNER_TEMP/upstream" >> "$GITHUB_ENV"
+          echo "MIRROR_HOSTED=$RUNNER_TEMP/hosted" >> "$GITHUB_ENV"
+      - name: Run the documented queries against the published catalog
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q gdal-bin
+          python -m pip install -r requirements.txt
+          python3 tools/sync.py --pull-only
+          python3 tests/test_queries.py --live
