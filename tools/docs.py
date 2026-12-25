@@ -273,7 +273,7 @@ def write_collection_docs(c: model.Coll, coll: dict, cdir: Path, rel_dir: str, u
     producers = ", ".join(p["name"] for p in coll["providers"] if "producer" in p["roles"]) or "not stated"
     n = len(c.items)
     layout = ("a single COG at collection level" if c.single_file else
-              f"{n} items" + (f", grouped by {unit} in {len(periods)} subcatalogs" if unit else ""))
+              f"{n} item{'s' if n != 1 else ''}" + (f", grouped by {unit} in {len(periods)} subcatalogs" if unit else ""))
     doi = next((l["href"] for l in coll["links"] if l["rel"] == "cite-as"), None)
     b = coll["extent"]["spatial"]["bbox"][0]
     readme = [f"# {title}", "", nav_line(public), "", linkify(model_clean(c.upstream.get("description", ""))), "",
