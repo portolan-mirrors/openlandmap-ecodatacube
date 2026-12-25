@@ -46,7 +46,7 @@ with rasterio.open(href) as ds:
 print(value)  # 81, that is pH 8.1
 ```
 
-Every collection AGENTS.md has this recipe with its own href, a point that holds data, and the value it returns.
+Each collection AGENTS.md has this recipe with its own href, a point that holds data, and the value it returns. Where no sampled window held data (some sparse EcoDataCube layers, and one empty layer), its recipe prints the file's grid instead.
 
 ## Values are stored values
 

@@ -7,7 +7,7 @@ A Portolan mirror of the two static STAC catalogs that the [OpenGeoHub Foundatio
 - [OpenLandMap](openlandmap/README.md), which its STAC describes as global layers provided by OpenLandMap and maintained by OpenGeoHub ([upstream STAC](https://s3.eu-central-1.wasabisys.com/stac/openlandmap/catalog.json));
 - [EcoDataCube](ecodatacube/README.md), which its STAC describes as "European-wide layers provided by EcoDataCube" ([upstream STAC](https://s3.eu-central-1.wasabisys.com/stac/odse/catalog.json)).
 
-Modellers use both as covariate stacks: soil properties and classes, GEDTM30 terrain and its derivatives, land cover and land use, Landsat and MODIS indices, land surface temperature, water vapour, snow, CORINE-compatible land cover probabilities and European tree species distributions.
+Between them they cover soil properties and classes, GEDTM30 terrain and its derivatives, land cover and land use, Landsat and MODIS indices, land surface temperature, water vapour, snow, CORINE-compatible land cover probabilities and European tree species distributions.
 
 <!-- generated -->
 
@@ -15,14 +15,14 @@ Modellers use both as covariate stacks: soil properties and classes, GEDTM30 ter
 
 - **The data stays where it is.** Every `data` asset links OpenGeoHub's own COG on `s3.openlandmap.org`, `s3.opengeohub.org`, `s3.ecodatacube.eu` or Wasabi. Each of those hosts answers a cross-origin range request with `206 Partial Content` and `Access-Control-Allow-Origin: *`, so GDAL, rasterio and the data browser read windows of the files directly. The only bytes this mirror hosts are its metadata, the item indexes, the thumbnails, and lossless COG copies of the few upstream files that are striped GeoTIFFs.
 - **Footprints from the files.** Item geometry comes from each COG's header. OpenGeoHub's STAC puts latitude first in many OpenLandMap footprints.
-- **One licence per collection.** Each collection's `license` is the value OpenGeoHub states for that layer: mostly CC-BY-4.0 or CC-BY-SA-4.0, CC0-1.0 for the two HYDE layers, and the Copernicus data policy for three Copernicus Land Monitoring Service layers. Check it before you reuse a layer.
+- **One licence per collection.** Each collection's `license` is the value OpenGeoHub states for that layer: mostly CC-BY-4.0 or CC-BY-SA-4.0, CC0-1.0 for the HYDE land use layers, and `other`, linked to the Copernicus data policy, for the Copernicus Land Monitoring Service layers. Check it before you reuse a layer.
 - **Renders in the publisher's colours.** The default render of each collection comes from the SLD that OpenGeoHub ships with the layer: a class table for class maps, and the SLD's colour ramp for continuous layers. Each collection README shows the table or the stops.
 - **Item indexes.** Every collection with items has an `items.parquet` (stac-geoparquet), so DuckDB can list files by date without crawling JSON.
 
 ## Known limitations
 
 - Some upstream layers are not here: vector datasets and links to third-party portals, layers whose files are missing upstream, and two UMD GLAD land cover layers whose 57 GB files are not cloud-optimized. Each sub-catalog README lists them with the reason.
-- About half of the linked COGs carry no `file:checksum`. They are multipart uploads over 1 GB, so their ETag is not a digest, and the `file:checksum` values in OpenGeoHub's STAC do not match the bytes. The Portolan spec lets a catalog omit a checksum it cannot compute for data it does not host. Smaller files carry an SHA-256 this mirror computed by reading them, or the MD5 that a single-part ETag is.
+- Linked COGs over 1 GB that were uploaded in parts carry no `file:checksum`: their ETag is not a digest, this mirror does not download them, and the `file:checksum` values in OpenGeoHub's STAC do not match the bytes. rashid reports each as a PTL-AST-003 warning. Smaller files carry an SHA-256 this mirror computed by reading them, or the MD5 that a single-part ETag is.
 - Several upstream class layers have overviews built by averaging, so zoomed out they show codes that are not classes. Their READMEs say so.
 
 ## How this mirror stays current

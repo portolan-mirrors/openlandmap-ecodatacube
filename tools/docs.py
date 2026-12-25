@@ -11,6 +11,7 @@ queries return it, so a reader (or tests/test_queries.py) can check it.
 
 from __future__ import annotations
 
+import os
 import re
 import sys
 from pathlib import Path
@@ -333,7 +334,10 @@ def write_collection_docs(c: model.Coll, coll: dict, cdir: Path, rel_dir: str, u
     for o in siblings.get("same_uid", []):
         rel.append(f"- `{o.id}` ({o.src_title}): the same layer id in the other sub-catalog, "
                    f"[{o.rel_dir}/collection.json]({PUBLIC_BASE}/{o.rel_dir}/collection.json).")
-    grp = [o for o in siblings.get("group", []) if o is not c][:4]
+    # The closest variants first: the longest shared id prefix (the same
+    # layer under other scenarios or statistics), then the group's order.
+    others = [o for o in siblings.get("group", []) if o is not c]
+    grp = sorted(others, key=lambda o: -len(os.path.commonprefix([o.id, c.id])))[:4]
     for o in grp:
         rel.append(f"- `{o.id}`: {model_clean(o.upstream.get('title', o.id))}.")
     if rel:
