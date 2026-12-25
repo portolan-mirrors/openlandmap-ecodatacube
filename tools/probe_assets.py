@@ -156,8 +156,21 @@ def main() -> int:
     n = 0
     with ThreadPoolExecutor(WORKERS) as pool:
         futs = {pool.submit(probe, h, c, done.get(h)): h for h, c in todo.items()}
+        futs_cog = dict(todo)
+        inconclusive: list[str] = []
         for fut in as_completed(futs):
             rec = fut.result()
+            old = done.get(rec["href"])
+            # Inconclusive (no answer, or a header read that failed on an
+            # answered href): keep the last good record rather than drop the
+            # asset; with no earlier record the run fails, so a sync never
+            # publishes a catalog thinned by a passing outage.
+            if rec.get("status") is None or "tif_error" in rec:
+                if old and old.get("status") == 200 and ("tif" in old or not futs_cog[rec["href"]]):
+                    print(f"warn: inconclusive probe of {rec['href']}; keeping the earlier record", flush=True)
+                    rec = old
+                elif rec.get("status") is None:
+                    inconclusive.append(rec["href"])
             done[rec["href"]] = rec
             n += 1
             if n % 1000 == 0:
@@ -166,6 +179,10 @@ def main() -> int:
     args.out.write_text("".join(json.dumps(r) + "\n" for r in done.values()))
     bad = [r for r in done.values() if r.get("status") != 200 or "tif_error" in r]
     print(f"done: {len(done)} hrefs, {len(bad)} failed", flush=True)
+    if inconclusive:
+        print(f"{len(inconclusive)} new href(s) gave no answer, e.g. {inconclusive[0]}; failing so nothing "
+              "is published from an incomplete probe", flush=True)
+        return 1
     return 0
 
 

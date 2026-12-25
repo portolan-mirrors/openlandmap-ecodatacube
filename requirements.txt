@@ -2,8 +2,8 @@
 rasterio>=1.4,<2
 rio-cogeo>=6,<7
 numpy>=2,<3
-pyarrow>=17
-stac-geoparquet>=0.9,<0.10
+pyarrow==27.0.0
+stac-geoparquet==0.9.1
 duckdb>=1.1
 requests>=2.32
 boto3>=1.35

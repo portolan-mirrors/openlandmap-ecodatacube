@@ -54,9 +54,11 @@ def sample(c: model.Coll, out: Path, hosted_dir: Path) -> str:
     mpath, tpath = out / f"{c.id}.json", out / f"{c.id}.tif"
     if mpath.exists() and tpath.exists():
         old = json.loads(mpath.read_text())
-        if {k: v for k, v in old.items() if k not in ("point", "resampling", "hint")} == meta or (
-                "hint" in old and {k: v for k, v in old.items() if k not in ("point", "resampling", "hint", "frame")}
-                == {k: v for k, v in meta.items() if k != "frame"}):
+        # The source path differs between machines (a hosted copy is local
+        # only where it was converted); the tag (ETag or SHA-256) is what
+        # says the file changed.
+        skip = {"src", "point", "resampling", "hint"} | ({"frame"} if "hint" in old else set())
+        if {k: v for k, v in old.items() if k not in skip} == {k: v for k, v in meta.items() if k not in skip}:
             return "cached"
     nodata = t.get("nodata")
     cmd = ["gdalwarp", "-q", "-overwrite", "-t_srs", "EPSG:3857",
@@ -146,7 +148,9 @@ def point_value(src: str, t: dict, pt: tuple[float, float]) -> dict | None:
             rr, cc = int(rows[k] + win.row_off), int(cols[k] + win.col_off)
             x, y = ds.xy(rr, cc)
             lon, lat = transform(ds.crs, "EPSG:4326", [x], [y])
-            return {"lon": round(lon[0], 5), "lat": round(lat[0], 5), "value": a[rows[k], cols[k]].item()}
+            return {"lon": round(lon[0], 5), "lat": round(lat[0], 5), "value": a[rows[k], cols[k]].item(),
+                    # What print() shows for the NumPy scalar the recipe reads.
+                    "printed": str(a.data[rows[k], cols[k]])}
 
 
 def main() -> int:

@@ -42,6 +42,8 @@ from config import THUMB_EXTENT  # noqa: E402
 BASEMAP = """<GDAL_WMS><Service name="TMS"><ServerUrl>https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/${z}/${y}/${x}</ServerUrl></Service>
 <DataWindow><UpperLeftX>-20037508.34</UpperLeftX><UpperLeftY>20037508.34</UpperLeftY><LowerRightX>20037508.34</LowerRightX><LowerRightY>-20037508.34</LowerRightY><TileLevel>15</TileLevel><TileCountX>1</TileCountX><TileCountY>1</TileCountY><YOrigin>top</YOrigin></DataWindow>
 <Projection>EPSG:3857</Projection><BlockSizeX>256</BlockSizeX><BlockSizeY>256</BlockSizeY><BandsCount>3</BandsCount><UserAgent>portolan-mirrors-openlandmap-ecodatacube</UserAgent></GDAL_WMS>"""
+# Bump when the drawing code changes, so every thumbnail is redrawn.
+DRAW_VERSION = 2
 MIN_FRAME_COVER = 0.02
 # Below this contrast (renders.contrast) the extent picture reads as one
 # flat colour, and a regional window is tried.
@@ -261,7 +263,10 @@ def main() -> int:
         if not meta.exists():
             print(f"{cid}: no sample yet (tools/sample.py)", flush=True)
             continue
-        key = {"render": render_digest(render), "sample": json.loads(meta.read_text())}
+        smeta = json.loads(meta.read_text())
+        smeta.pop("src", None)  # machine-specific for hosted copies; the tag says what changed
+        key = {"render": render_digest(render), "sample": smeta, "draw": DRAW_VERSION,
+               "extent_only": cid in THUMB_EXTENT}
         if state.get(cid, {}).get("key") == key and (args.out / f"{cid}.png").exists():
             continue
         try:

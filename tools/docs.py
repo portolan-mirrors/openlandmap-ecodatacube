@@ -100,8 +100,9 @@ def render_section(default: dict | None, c: model.Coll) -> list[str]:
             out.append(f"| {e['value']} | {e['label'].replace('|', '/')} | transparent |")
         uns = default.get("_unstyled_values") or []
         if uns:
-            out += ["", f"Codes found in the overview sample that the SLD does not list: {', '.join(uns)}. "
-                    "They come from overview pixels, not from the full-resolution data (see AGENTS.md)."]
+            out += ["", f"The overview sample also holds codes the SLD does not list: {', '.join(uns)}. They draw "
+                    "transparent. Codes between classes are what averaging produces when overviews are built, "
+                    "so read the data at full resolution before treating one as a class."]
         return out
     stops = default["_stops"]
     if src == "fallback":
@@ -119,6 +120,18 @@ def render_section(default: dict | None, c: model.Coll) -> list[str]:
             out += ["", "| Stored value | Colour |", "|---|---|"]
             out += [f"| {s['value']:g} | `{s['color']}` |" for s in stops]
     form = default.get("_form")
+    if src == "fallback":
+        if form == "named":
+            lo, hi = default["rescale"][0]
+            out += ["", f"This mirror chose the render, not the publisher: the browser's `viridis` ramp with `rescale` "
+                    f"{lo:g} to {hi:g}, because the data type allows no value table of a grey ramp that wide."]
+        else:
+            out += ["", "This mirror chose the render, not the publisher: a grey value table over those stored values; "
+                    "values outside them draw transparent."]
+        return out
+    if default.get("_transparent_values"):
+        out += ["", "Stored values the SLD makes fully transparent stay transparent: "
+                + ", ".join(f"{v:g}" for v in default["_transparent_values"]) + "."]
     if form == "table" and default.get("_table_range"):
         a, b = default["_table_range"]
         out += ["", f"The render's `colormap` is a value table from {a} to {b}, each value with the ramp's colour, "
@@ -129,8 +142,9 @@ def render_section(default: dict | None, c: model.Coll) -> list[str]:
                 "ramp's colour, so clients that read a value table draw the publisher's ramp exactly."]
     elif form == "named":
         lo, hi = default["rescale"][0]
-        why = ("the stored values span too many integers for a value table" if default["_kind"] == "ramp"
-               else "")
+        dt = (default.get("_dtype") or "")
+        why = ("the data is floating point, which a value table cannot cover" if dt.startswith("float")
+               else "the stored values span too many integers for a value table")
         out += ["", f"The render uses the browser's `{default['colormap_name']}` ramp, the named ramp nearest "
                 f"the SLD's colours, because {why}. It is an approximation of the SLD, not a copy."]
         if default.get("_rescaled_to_data"):
@@ -159,7 +173,7 @@ def python_recipe(c: model.Coll, sample_meta: dict | None) -> list[str]:
                   "with rasterio.open(href) as ds:",
                   '    xs, ys = transform("EPSG:4326", ds.crs, [lon], [lat])',
                   "    value = next(ds.sample([(xs[0], ys[0])]))[0]",
-                  f"print(value)  # {pt['value']}", "```"]
+                  f"print(value)  # {pt.get('printed', pt['value'])}", "```"]
         intro = (f"Read one stored value of `{key}` in the latest period at {pt['lon']}, {pt['lat']} "
                  "with a range read (GDAL fetches the header and one tile):")
     else:
@@ -208,10 +222,9 @@ def known_issues(c: model.Coll, default: dict | None, thumb: dict) -> list[str]:
         out.append("Left out: " + "; ".join(f"{n} asset{'s' if n != 1 else ''} ({r})" for r, n in reasons.items())
                    + ". The build's report lists each href.")
     if default and default.get("_kind") == "classes" and default.get("_unstyled_values"):
-        out.append("The upstream overviews of this class layer hold codes that are not classes, the mark of "
-                   "averaging resampling, so zoomed out the map shows gaps; zoom in to full resolution, or read "
-                   "the data, for correct classes. The thumbnail is therefore a regional window at full resolution.")
-    elif thumb.get("mode") == "regional":
+        out.append("The upstream overviews of this class layer hold codes the SLD does not list, so zoomed out "
+                   "the map can show gaps. Read class values at full resolution.")
+    if thumb.get("mode") == "regional":
         out.append("At its full extent the layer reads as one flat colour or is nearly empty, so the thumbnail "
                    "shows a regional window read at full resolution.")
     elif thumb.get("mode") == "extent-max":

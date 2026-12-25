@@ -558,7 +558,13 @@ def build_collection(c: model.Coll, rel_dir: str, depth: int, renders_all: dict,
     coll["links"] = links
     coll["assets"] = assets
     # `updated` moves only when the content does (PORTO-CORE-057).
-    dg = digest({k: v for k, v in coll.items()}) + digest([i for _p, i in built_items])
+    # The item index's bytes depend on the parquet writer's version, and the
+    # items are hashed themselves, so its size and checksum are left out.
+    stable = copy.deepcopy(coll)
+    if "items" in stable["assets"]:
+        stable["assets"]["items"].pop("file:size", None)
+        stable["assets"]["items"].pop("file:checksum", None)
+    dg = digest(stable) + digest([i for _p, i in built_items])
     prev = updated_state.get(c.id)
     coll["updated"] = prev["updated"] if prev and prev["digest"] == dg else now()
     updated_state[c.id] = {"digest": dg, "updated": coll["updated"]}

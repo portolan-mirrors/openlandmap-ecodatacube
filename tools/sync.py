@@ -143,6 +143,10 @@ def update() -> None:
     run(str(TOOLS / "convert.py"), str(probe), str(src), str(HOSTED))
     shutil.rmtree(src, ignore_errors=True)
     run(str(TOOLS / "sample.py"), str(UPSTREAM), str(probe), str(sums), str(HOSTED), str(WORK / "samples"))
+    redraw()
+
+
+def redraw() -> None:
     run(str(TOOLS / "build.py"), "--renders-only")
     run(str(TOOLS / "thumbnails.py"), str(WORK / "samples"), str(WORK / "thumbs"),
         "--renders", str(WORK / "renders.json"), "--cache", str(WORK / "basemaps"))
@@ -159,7 +163,11 @@ def main() -> int:
         d.mkdir(parents=True, exist_ok=True)
     if not args.no_pull:
         pull()
-    if not args.pull_only:
+    if args.pull_only:
+        # Redraw any thumbnail whose render or drawing code changed in this
+        # checkout (a tools/ change merged); unchanged ones are kept.
+        redraw()
+    else:
         if not args.force and not upstream_changed():
             # The last line is read by sync.yml.
             print("changed=false")

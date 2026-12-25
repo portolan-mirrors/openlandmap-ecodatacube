@@ -88,8 +88,10 @@ def fetch_slds(out: Path, sources: list[str]) -> int:
     def one(h: str) -> None:
         try:
             (d / sld_name(h)).write_bytes(get(h).content)
-        except RuntimeError:
-            pass  # a missing SLD leaves that collection on the fallback render
+        except (RuntimeError, requests.HTTPError):
+            # A missing SLD leaves that collection on the fallback render;
+            # drop any copy from an earlier harvest so it is not reused.
+            (d / sld_name(h)).unlink(missing_ok=True)
 
     with ThreadPoolExecutor(WORKERS) as pool:
         list(pool.map(one, sorted(hrefs)))
@@ -117,6 +119,9 @@ def main() -> int:
         src_state["catalog"] = stamp(r)
         with ThreadPoolExecutor(WORKERS) as pool:
             entries = list(pool.map(lambda c: fetch_collection(out, source, root_url, c), children))
+        if args.only is None:
+            # A full fetch: collections no longer in the catalog leave the state.
+            src_state["collections"] = {}
         for c, e in zip(children, entries):
             src_state["collections"][c.split("/")[0]] = e
         print(f"{source}: {len(entries)} collections, {sum(e['items'] for e in entries)} items", flush=True)

@@ -184,7 +184,7 @@ def render_for(cmap: dict, asset_key: str, title: str, dtype: str, nodata, value
     """
     ents = sorted(cmap["entries"], key=lambda e: e["quantity"])
     nd = valid_nodata(nodata, dtype)
-    render: dict = {"title": title, "assets": [asset_key]}
+    render: dict = {"title": title, "assets": [asset_key], "_dtype": dtype}
     if nd is not None:
         render["nodata"] = nd
     if is_categorical(cmap):
@@ -205,10 +205,16 @@ def render_for(cmap: dict, asset_key: str, title: str, dtype: str, nodata, value
                               "label": e["label"] or str(int(e["quantity"]))} for e in ents]
         render["_kind"] = "classes"
         if values is not None and len(values):
-            known = set(render["colormap"])
+            known = {str(int(e["quantity"])) for e in cmap["entries"]}
             seen = {str(int(v)) for v in set(values.astype("int64").tolist())}
             render["_unstyled_values"] = sorted(seen - known, key=int)[:20]
         return render
+    # A ramp's nodata entry (pH's 255 labelled NODATA) is not a colour stop,
+    # and a value the SLD makes fully transparent (water occurrence 0) stays
+    # transparent in the value table.
+    clear = {e["quantity"] for e in ents if e["opacity"] == 0}
+    ents = [e for e in ents if e["opacity"] > 0 and e["quantity"] != nd
+            and not NODATA_LABEL.match(e["label"] or "")]
     if not ents:
         return None
     stops: dict[float, tuple] = {}
@@ -220,6 +226,9 @@ def render_for(cmap: dict, asset_key: str, title: str, dtype: str, nodata, value
     f, share = best_factor(lo, hi, values, dtype)
     sstops = sorted((q * f, c) for q, c in stops.items())
     lo, hi = sstops[0][0], sstops[-1][0]
+    sclear = {q * f for q in clear}
+    if sclear:
+        render["_transparent_values"] = sorted(sclear)
     render["_kind"] = "ramp"
     render["_factor"] = f
     render["_share_in_domain"] = round(share, 3)
@@ -242,7 +251,7 @@ def render_for(cmap: dict, asset_key: str, title: str, dtype: str, nodata, value
             render["_table_range"] = [int(a), int(b)]
         if b - a + 1 <= MAX_ENTRIES:
             render["colormap"] = {str(v): [*interp(sstops, v), 255] for v in range(int(a), int(b) + 1)
-                                  if v != nd}
+                                  if v != nd and v not in sclear}
             render["resampling"] = "nearest"
             render["_form"] = "table"
             return render

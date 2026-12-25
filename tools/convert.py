@@ -70,7 +70,10 @@ def main() -> int:
         name = out_name(href)
         dst = args.out / name
         old = man.get(href)
-        if old and old["etag"] == r["etag"] and old["size"] == r["size"] and dst.exists():
+        # The manifest is the record of what is published: the copy itself
+        # is in the bucket, not on a CI runner, so an unchanged upstream file
+        # is never converted again.
+        if old and old["etag"] == r["etag"] and old["size"] == r["size"]:
             continue
         src = args.src / name
         if not src.exists() or src.stat().st_size != r["size"]:
