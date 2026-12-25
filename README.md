@@ -73,10 +73,11 @@ AWS_PROFILE=source-coop-proxy $PY tools/publish.py --confirm
 
 OpenGeoHub's catalogs are static files that change a few times a year, when a layer is added or a version replaced. `.github/workflows/sync.yml` runs every Monday at 03:41 UTC, with no person or agent in the loop:
 
-1. **Check.** `tools/sync.py` pulls `_sync/state.tar.gz` over public HTTPS, then sends HEAD requests for both upstream catalogs and every collection document (about 270 requests). When no ETag moved, it prints `changed=false` and the run ends.
+1. **Check.** `tools/sync.py` pulls `_sync/state.tar.gz` over public HTTPS, then sends HEAD requests for both upstream catalogs and every collection document (about 270 requests). When no ETag moved, it prints `changed=false` and the sync job ends without publishing.
 2. **Refresh.** Otherwise it re-reads both catalogs and their items (about 6,700 small JSON files), HEADs every asset, and reads the TIFF header only of a COG that is new or whose ETag or size changed. It hashes only new or changed files of 1 GB or less, converts only new or changed striped files, and re-samples and redraws thumbnails only where the file or its render changed.
 3. **Build and gate.** `tools/build.py` regenerates `build/catalog/`. A collection's `updated` moves only when its content does (a digest per collection in the state). `tests/run_all.py` must pass, rashid included.
 4. **Publish.** `tools/publish.py` compares every file with the bucket (size and MD5 against the ETag) and uploads only what changed, data before documents, the state archive last. It never deletes. An unchanged upstream yields byte-identical files, so nothing is uploaded.
+5. **Verify.** After every successful sync, changed or not, a second job builds from the published state and runs `tests/test_queries.py --live`: every SQL and Python block of every published AGENTS.md, as written, against the published catalog and OpenGeoHub's COGs.
 
 `publish.yml` publishes the same way when a change to `catalog/` or `tools/` lands on main, building from the published state. `workflow_dispatch` on `sync.yml` with `force` re-reads upstream even when no collection changed, for example after OpenGeoHub replaces a file in place under the same name. All writes use the `source-coop-portolan-mirrors` OIDC role; the repository holds no secrets.
 

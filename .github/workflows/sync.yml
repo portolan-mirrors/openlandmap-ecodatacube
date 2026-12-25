@@ -3,8 +3,9 @@ name: Sync
 # Weekly: OpenGeoHub's catalogs change a few times a year. No person or
 # agent takes part. tools/sync.py HEADs both upstream catalogs and every
 # collection document; when no ETag moved it prints changed=false and the
-# run ends there. Otherwise it re-reads upstream, probes only new or changed
-# assets, rebuilds, and tools/publish.py uploads only changed files.
+# sync job ends without publishing. Otherwise it re-reads upstream, probes
+# only new or changed assets, rebuilds, and tools/publish.py uploads only
+# changed files. The verify job runs after every successful sync.
 
 on:
   schedule:

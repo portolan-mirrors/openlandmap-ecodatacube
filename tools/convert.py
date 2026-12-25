@@ -86,7 +86,8 @@ def main() -> int:
         resampling = "NEAREST" if is_classes(href) else "AVERAGE"
         tmp = dst.with_suffix(".tmp.tif")
         subprocess.run([
-            "gdal_translate", "-q", "-of", "COG",
+            # -stats embeds min/max/mean/stddev and valid percent (PTL-DAT-009, -010).
+            "gdal_translate", "-q", "-stats", "-of", "COG",
             "-co", "COMPRESS=DEFLATE", "-co", "PREDICTOR=2", "-co", "LEVEL=6",
             "-co", "BLOCKSIZE=512", "-co", f"RESAMPLING={resampling}",
             "-co", "OVERVIEWS=IGNORE_EXISTING", "-co", "NUM_THREADS=8",
