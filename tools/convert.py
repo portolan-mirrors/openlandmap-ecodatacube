@@ -13,7 +13,8 @@ input's ETag and size and the CONVERT_VERSION of the options, so a rerun
 converts only files that are new or changed upstream. A copy made with older
 options is rebuilt only with --rebuild (about 30 GB of downloads), which a
 maintainer runs on a build machine before publishing the copies and state;
-the weekly job never passes it.
+the weekly job never passes it. README.md, "Rebuild and publish", gives the
+procedure.
 
 Usage: python tools/convert.py PROBE.jsonl SRC_DIR OUT_DIR [--rebuild]
 """
@@ -46,8 +47,8 @@ def out_name(href: str) -> str:
     return href.rsplit("/", 1)[1]
 
 
-# Bump when the gdal_translate options change, so every copy is rebuilt
-# once (2: embedded statistics).
+# Bump when the gdal_translate options change. A bump marks existing copies
+# outdated; only a run with --rebuild rebuilds them (2: embedded statistics).
 CONVERT_VERSION = 2
 
 

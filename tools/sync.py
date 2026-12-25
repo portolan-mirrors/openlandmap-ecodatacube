@@ -158,7 +158,12 @@ def main() -> int:
     ap.add_argument("--no-pull", action="store_true", help="use the local state as it is")
     ap.add_argument("--force", action="store_true",
                     help="re-read upstream even when no catalog or collection ETag moved (re-HEADs every asset)")
+    ap.add_argument("--local", action="store_true",
+                    help="build from the local state as it is (after the manual chain, or convert.py --rebuild): "
+                         "redraw changed thumbnails, build, and write the state archive; reads nothing published")
     args = ap.parse_args()
+    if args.local:
+        args.no_pull = args.pull_only = True
     for d in (WORK, UPSTREAM, HOSTED):
         d.mkdir(parents=True, exist_ok=True)
     if not args.no_pull:

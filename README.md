@@ -54,9 +54,13 @@ env -u AWS_PROFILE $PY tools/convert.py $W/probe.jsonl /scratch/work/openlandmap
 env -u AWS_PROFILE $PY tools/sample.py $U $W/probe.jsonl $W/checksums.json $H $W/samples
 $PY tools/build.py --renders-only
 $PY tools/thumbnails.py $W/samples $W/thumbs --renders $W/renders.json --cache $W/basemaps   # then look at them
-$PY tools/build.py
+$PY tools/sync.py --local        # build, and write the state archive the sync and CI start from
 $PY tests/run_all.py
 ```
+
+Publish the result with `tools/publish.py` (below), so the published state matches the published catalog: `tools/build.py` alone builds the catalog but not `_sync/state.tar.gz`. A plain `tools/sync.py` first replaces the local state with the published one.
+
+To apply changed conversion options (a new `CONVERT_VERSION` in `tools/convert.py`), run the chain above with `tools/convert.py ... --rebuild` on a build machine, which downloads about 30 GB, then `tools/sync.py --local`, the tests and the publish. Check that the manifest in `build/catalog/_sync/state.tar.gz` shows the new version for every copy before publishing.
 
 `tools/sync.py` runs the same chain, and `tools/sync.py --pull-only` instead fetches the published state and builds from it. The directories default to the paths above and move with `MIRROR_WORK`, `MIRROR_UPSTREAM` and `MIRROR_HOSTED`. The tools need GDAL (built with 3.12; the CLI tools `gdalwarp` and `gdal_translate`) and rashid (in `requirements.txt`).
 
@@ -74,7 +78,7 @@ AWS_PROFILE=source-coop-proxy $PY tools/publish.py --confirm
 OpenGeoHub's catalogs are static files that change a few times a year, when a layer is added or a version replaced. `.github/workflows/sync.yml` runs every Monday at 03:41 UTC, with no person or agent in the loop:
 
 1. **Check.** `tools/sync.py` pulls `_sync/state.tar.gz` over public HTTPS, then sends HEAD requests for both upstream catalogs and every collection document (about 270 requests). When no ETag moved, it prints `changed=false` and the sync job ends without publishing.
-2. **Refresh.** Otherwise it re-reads both catalogs and their items (about 6,700 small JSON files), HEADs every asset, and reads the TIFF header only of a COG that is new or whose ETag or size changed. It hashes only new or changed files of 1 GB or less, converts only new or changed striped files (a change to the conversion options is applied by hand with `tools/convert.py --rebuild`), and re-samples and redraws thumbnails only where the file or its render changed.
+2. **Refresh.** Otherwise it re-reads both catalogs and their items (about 6,700 small JSON files), HEADs every asset, and reads the TIFF header only of a COG that is new or whose ETag or size changed. It hashes only new or changed files of 1 GB or less, converts only new or changed striped files (a change to the conversion options is applied by hand with `tools/convert.py --rebuild`, as "Rebuild and publish" says), and re-samples and redraws thumbnails only where the file or its render changed.
 3. **Build and gate.** `tools/build.py` regenerates `build/catalog/`. A collection's `updated` moves only when its content does (a digest per collection in the state). `tests/run_all.py` must pass, rashid included.
 4. **Publish.** `tools/publish.py` compares every file with the bucket (size and MD5 against the ETag) and uploads only what changed, data before documents, the state archive last. It never deletes. An unchanged upstream yields byte-identical files, so nothing is uploaded.
 5. **Verify.** After every successful sync, changed or not, a second job builds from the published state and runs `tests/test_queries.py --live`: every SQL and Python block of every published AGENTS.md, as written, against the published catalog and OpenGeoHub's COGs.
