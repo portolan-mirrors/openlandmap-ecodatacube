@@ -1,0 +1,27 @@
+# What publishes, and where.
+#
+# Everything under publish_dir is synced 1:1 to write_prefix. OpenGeoHub's
+# COGs are never placed under publish_dir: they stay on its servers and the
+# catalog links them in place. The only data under publish_dir is the dozen
+# lossless COG copies of striped upstream GeoTIFFs (tools/convert.py).
+
+# The real bucket behind Source Cooperative. CI reaches it with the org-wide
+# OIDC role (arn:aws:iam::939788573396:role/source-coop-portolan-mirrors). A
+# maintainer publishes by hand through the data.source.coop gateway instead,
+# with the source-coop-proxy profile below: set PUBLISH_WRITE_PREFIX to
+# s3://portolan-mirrors/openlandmap-ecodatacube and PUBLISH_ENDPOINT_URL to
+# https://data.source.coop (README.md). Both doors reach the same bytes.
+write_prefix: s3://us-west-2.opendata.source.coop/portolan-mirrors/openlandmap-ecodatacube
+
+# The public base URL that serves write_prefix (tools/config.py PUBLIC_BASE).
+public_base: https://data.source.coop/portolan-mirrors/openlandmap-ecodatacube
+
+region: us-west-2
+
+# The AWS profile for a publish by hand: its credential_process is
+# `source-coop creds`. Ignored in CI, where the OIDC role's keys are in the
+# environment (tools/publish.py).
+profile: source-coop-proxy
+
+# The directory that IS the published catalog, synced 1:1 to write_prefix.
+publish_dir: build/catalog

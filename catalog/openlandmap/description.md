@@ -1,0 +1,1 @@
+OpenLandMap: OpenGeoHub's global layers (soil properties and classes, GEDTM30 terrain and geomorphometry, land cover and land use, vegetation indices, land surface temperature, water vapour, snow, population and night lights), in EPSG:4326 at about 30 m to 9 km. Grouped by OpenGeoHub's own `Theme` field. Each collection states its own licence. Guide: [AGENTS.md](AGENTS.md).

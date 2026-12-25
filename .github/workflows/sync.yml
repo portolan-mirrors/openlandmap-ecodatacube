@@ -1,0 +1,76 @@
+name: Sync
+
+# Weekly: OpenGeoHub's catalogs change a few times a year. No person or
+# agent takes part. tools/sync.py HEADs both upstream catalogs and every
+# collection document; when no ETag moved it prints changed=false and the
+# run ends there. Otherwise it re-reads upstream, probes only new or changed
+# assets, rebuilds, and tools/publish.py uploads only changed files.
+
+on:
+  schedule:
+    - cron: "41 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Re-read upstream and re-HEAD every asset even when no collection changed"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Rebuild and gate, publish nothing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalog-write
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      MIRROR_WORK: ${{ runner.temp }}/work
+      MIRROR_UPSTREAM: ${{ runner.temp }}/upstream
+      MIRROR_HOSTED: ${{ runner.temp }}/hosted
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Install the build tools and validators
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q gdal-bin
+          python -m pip install -r requirements.txt
+      - name: Check upstream and refresh what changed
+        id: sync
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -o pipefail
+          args=()
+          [ "$FORCE" = "true" ] && args+=(--force)
+          python3 tools/sync.py "${args[@]}" | tee sync.log
+          tail -n 1 sync.log >> "$GITHUB_OUTPUT"
+      - name: Catalog gates
+        if: steps.sync.outputs.changed == 'true'
+        run: python3 tests/run_all.py
+      - name: Assume the Source Cooperative write role
+        if: steps.sync.outputs.changed == 'true' && inputs.dry_run != true
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
+        with:
+          role-to-assume: arn:aws:iam::939788573396:role/source-coop-portolan-mirrors
+          role-session-name: ${{ github.event.repository.name }}-${{ github.run_id }}
+          aws-region: us-west-2
+      - name: Publish
+        if: steps.sync.outputs.changed == 'true' && inputs.dry_run != true
+        run: python3 tools/publish.py --confirm

@@ -1,0 +1,12 @@
+# Build, sync and gate dependencies for the OpenLandMap + EcoDataCube mirror.
+rasterio>=1.4,<2
+rio-cogeo>=6,<7
+numpy>=2,<3
+pyarrow>=17
+stac-geoparquet>=0.9,<0.10
+duckdb>=1.1
+requests>=2.32
+boto3>=1.35
+pillow>=11
+shapely>=2
+rashid>=0.5.2,<0.6.0
