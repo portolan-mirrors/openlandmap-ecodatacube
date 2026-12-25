@@ -47,8 +47,9 @@ build/catalog/      generated: the published catalog (gitignored)
 ```bash
 PY=.venv/bin/python   # uv venv .venv && uv pip install -r requirements.txt
 U=/scratch/work/openlandmap-ecodatacube/upstream W=~/openlandmap-ecodatacube/work H=/scratch/work/openlandmap-ecodatacube/hosted
+env -u AWS_PROFILE $PY tools/sync.py --pull-only                 # start from the published state (skip only if none exists)
 env -u AWS_PROFILE $PY tools/fetch_upstream.py $U                 # the STAC JSON and SLDs
-env -u AWS_PROFILE $PY tools/probe_assets.py $U $W/probe.jsonl    # HEAD every asset, read COG headers
+env -u AWS_PROFILE $PY tools/probe_assets.py $U $W/probe.jsonl --refresh   # HEAD every asset, read new or changed COG headers
 env -u AWS_PROFILE $PY tools/checksums.py $W/probe.jsonl $W/checksums.json
 env -u AWS_PROFILE $PY tools/convert.py $W/probe.jsonl /scratch/work/openlandmap-ecodatacube/striped $H
 env -u AWS_PROFILE $PY tools/sample.py $U $W/probe.jsonl $W/checksums.json $H $W/samples
@@ -60,9 +61,9 @@ $PY tests/run_all.py
 
 Publish the result with `tools/publish.py` (below), so the published state matches the published catalog: `tools/build.py` alone builds the catalog but not `_sync/state.tar.gz`. A plain `tools/sync.py` first replaces the local state with the published one.
 
-To apply changed conversion options (a new `CONVERT_VERSION` in `tools/convert.py`), run the chain above with `tools/convert.py ... --rebuild` on a build machine, which downloads about 30 GB, then `tools/sync.py --local`, the tests and the publish. Check that the manifest in `build/catalog/_sync/state.tar.gz` shows the new version for every copy before publishing.
+To apply changed conversion options (a new `CONVERT_VERSION` in `tools/convert.py`), run the chain above with `tools/convert.py ... --rebuild` on a build machine, which downloads about 30 GB, then `tools/sync.py --local`, the tests and the publish. Each hosted copy on disk must match its manifest `sha256` (a copy CI rebuilt is not on the build machine): rebuild any that does not. Check that the manifest in `build/catalog/_sync/state.tar.gz` shows the new version for every copy before publishing.
 
-`tools/sync.py` runs the same chain, and `tools/sync.py --pull-only` instead fetches the published state and builds from it. The directories default to the paths above and move with `MIRROR_WORK`, `MIRROR_UPSTREAM` and `MIRROR_HOSTED`. The tools need GDAL (built with 3.12; the CLI tools `gdalwarp` and `gdal_translate`) and rashid (in `requirements.txt`).
+`tools/sync.py` runs the same chain, and `tools/sync.py --pull-only` instead fetches the published state and builds from it. The directories default to the paths above and move with `MIRROR_WORK`, `MIRROR_UPSTREAM` and `MIRROR_HOSTED`. The tools need GDAL 3.8 or newer with its CLI tools (`gdalwarp`, `gdal_translate`) and rashid (in `requirements.txt`).
 
 CI publishes with the org OIDC role. A maintainer publishes by hand through the Source Cooperative gateway with the `source-coop-proxy` profile (its `credential_process` is `source-coop creds`; never export the credentials into the shell):
 
