@@ -61,7 +61,7 @@ Each collection's `license` is the value OpenGeoHub states for that layer: CC-BY
 ## Known issues
 
 - Upstream `file:checksum` values do not match the bytes, so this mirror drops them. Files of 1 GB or less carry a SHA-256 this mirror computed, or the MD5 that a single-part ETag is. Larger files carry `file:size` only.
-- Some upstream layers are not mirrored: vector datasets, links to third-party portals, layers whose files return 404, two UMD GLAD land cover layers that are not cloud-optimized, and assets that are VRT mosaics. The sub-catalog READMEs list them.
+- Some upstream layers are not mirrored: vector datasets, links to third-party portals, layers whose files return 404, the UMD GLAD land cover change layers, which are not cloud-optimized, and assets that are VRT mosaics. The sub-catalog READMEs list them.
 - OpenLandMap's own STAC gives many footprints latitude first. This mirror's footprints come from the COG headers.
 - A dozen OpenLandMap files are striped GeoTIFFs. This mirror hosts lossless COG copies of them and keeps the originals as `source` assets.
 
