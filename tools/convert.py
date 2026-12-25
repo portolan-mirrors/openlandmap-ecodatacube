@@ -42,6 +42,11 @@ def out_name(href: str) -> str:
     return href.rsplit("/", 1)[1]
 
 
+# Bump when the gdal_translate options change, so every copy is rebuilt
+# once (2: embedded statistics).
+CONVERT_VERSION = 2
+
+
 def is_classes(href: str) -> bool:
     # OpenGeoHub's file names carry the variable type: `_c_` marks classes.
     return "_c_" in href or "texture.class" in href
@@ -72,8 +77,11 @@ def main() -> int:
         old = man.get(href)
         # The manifest is the record of what is published: the copy itself
         # is in the bucket, not on a CI runner, so an unchanged upstream file
-        # is never converted again.
-        if old and old["etag"] == r["etag"] and old["size"] == r["size"]:
+        # is converted again only when CONVERT_VERSION moves. That rebuild
+        # downloads about 30 GB: run it on a build machine and publish its
+        # state, not in the weekly job.
+        if (old and old["etag"] == r["etag"] and old["size"] == r["size"]
+                and old.get("version") == CONVERT_VERSION):
             continue
         src = args.src / name
         if not src.exists() or src.stat().st_size != r["size"]:
@@ -95,7 +103,7 @@ def main() -> int:
             str(src), str(tmp),
         ], check=True)
         tmp.rename(dst)
-        man[href] = {"etag": r["etag"], "size": r["size"], "name": name,
+        man[href] = {"etag": r["etag"], "size": r["size"], "name": name, "version": CONVERT_VERSION,
                      "hosted_size": dst.stat().st_size, "sha256": sha256_file(dst)}
         man_path.write_text(json.dumps(man, indent=1, sort_keys=True))
         src.unlink()
