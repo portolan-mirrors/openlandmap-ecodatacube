@@ -37,13 +37,16 @@ Asset hrefs are in the `assets` struct, keyed by OpenGeoHub's asset keys (`asset
 import rasterio
 from rasterio.warp import transform
 
-href = "<a data asset href>"
+# OpenLandMap soil pH in water, 0 cm (olm-ph-h2o_usda-4c1a2a)
+href = "https://s3.openlandmap.org/arco/ph.h2o_usda.4c1a2a_m_250m_b0cm_19500101_20171231_go_epsg.4326_v0.2.tif"
+lon, lat = 105.251, 40.55022
 with rasterio.open(href) as ds:
     xs, ys = transform("EPSG:4326", ds.crs, [lon], [lat])
     value = next(ds.sample([(xs[0], ys[0])]))[0]
+print(value)  # 81, that is pH 8.1
 ```
 
-Every collection AGENTS.md has this recipe filled in with a real href, point and the value it returns.
+Every collection AGENTS.md has this recipe with its own href, a point that holds data, and the value it returns.
 
 ## Values are stored values
 

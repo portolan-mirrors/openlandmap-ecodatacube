@@ -117,7 +117,8 @@ def probe(href: str, is_cog: bool, old: dict | None = None) -> dict:
                 break
             except Exception as e:  # noqa: BLE001 - recorded, reported by the build
                 rec["tif_error"] = str(e)[:300]
-                time.sleep(10 * (attempt + 1))
+                if attempt < 2:
+                    time.sleep(10 * (attempt + 1))
         if "tif_error" in rec:
             return rec
         # GDAL tags only files its COG driver wrote; others get the full
@@ -139,7 +140,10 @@ def wanted(upstream: Path) -> dict[str, bool]:
             href = a["href"]
             if not href.startswith("http"):
                 continue
-            hrefs[href] = hrefs.get(href, False) or a.get("type") == COG
+            # VRT mosaics typed as COGs are dropped by the build on their
+            # extension; reading their header can only fail.
+            is_cog = a.get("type") == COG and not href.lower().endswith(".vrt")
+            hrefs[href] = hrefs.get(href, False) or is_cog
     return hrefs
 
 
@@ -165,14 +169,15 @@ def main() -> int:
         for fut in as_completed(futs):
             rec = fut.result()
             old = done.get(rec["href"])
-            # No answer to the HEAD: keep the last good record rather than
-            # drop the asset. An href with no good record is left unrecorded
+            # No answer to the HEAD: keep the last answered record (a 200
+            # keeps the asset, a known 404 stays dropped). An href never
+            # answered is left unrecorded
             # and fails the run, so neither a sync nor a rerun publishes a
             # catalog thinned by a passing outage. (A header read that fails
             # three times on a new or changed file is recorded; the build
             # drops the asset and lists it in dropped.json.)
             if rec.get("status") is None:
-                if old and old.get("status") == 200:
+                if old and old.get("status") is not None:
                     print(f"warn: no answer from {rec['href']}; keeping the earlier record", flush=True)
                     rec = old
                 else:
@@ -189,7 +194,7 @@ def main() -> int:
     bad = [r for r in done.values() if r.get("status") != 200 or "tif_error" in r]
     print(f"done: {len(done)} hrefs, {len(bad)} failed", flush=True)
     if inconclusive:
-        print(f"{len(inconclusive)} new href(s) gave no answer, e.g. {inconclusive[0]}; failing so nothing "
+        print(f"{len(inconclusive)} href(s) never answered, e.g. {inconclusive[0]}; failing so nothing "
               "is published from an incomplete probe", flush=True)
         return 1
     return 0
