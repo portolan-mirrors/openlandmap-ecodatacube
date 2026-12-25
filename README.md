@@ -59,9 +59,9 @@ $PY tools/sync.py --local        # build, and write the state archive the sync a
 $PY tests/run_all.py
 ```
 
-Publish the result with `tools/publish.py` (below), so the published state matches the published catalog: `tools/build.py` alone builds the catalog but not `_sync/state.tar.gz`. A plain `tools/sync.py` first replaces the local state with the published one.
+Publish the result with `tools/publish.py` (below), so the published state matches the published catalog: `tools/build.py` alone builds the catalog but not `_sync/state.tar.gz`. A plain `tools/sync.py` first replaces the local state with the published one. `tools/build.py` links a hosted copy into the tree only when the file on disk matches its manifest entry (size and SHA-256); a missing or stale copy is left out, so the published copy stays.
 
-To apply changed conversion options (a new `CONVERT_VERSION` in `tools/convert.py`), run the chain above with `tools/convert.py ... --rebuild` on a build machine, which downloads about 30 GB, then `tools/sync.py --local`, the tests and the publish. Each hosted copy on disk must match its manifest `sha256` (a copy CI rebuilt is not on the build machine): rebuild any that does not. Check that the manifest in `build/catalog/_sync/state.tar.gz` shows the new version for every copy before publishing.
+To apply changed conversion options (a new `CONVERT_VERSION` in `tools/convert.py`), run the chain above with `tools/convert.py ... --rebuild` on a build machine, which downloads about 30 GB, then `tools/sync.py --local`, the tests and the publish. Check that the manifest in `build/catalog/_sync/state.tar.gz` shows the new version for every copy before publishing.
 
 `tools/sync.py` runs the same chain, and `tools/sync.py --pull-only` instead fetches the published state and builds from it. The directories default to the paths above and move with `MIRROR_WORK`, `MIRROR_UPSTREAM` and `MIRROR_HOSTED`. The tools need GDAL 3.8 or newer with its CLI tools (`gdalwarp`, `gdal_translate`) and rashid (in `requirements.txt`).
 

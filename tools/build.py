@@ -574,12 +574,39 @@ def build_collection(c: model.Coll, rel_dir: str, depth: int, renders_all: dict,
     return coll
 
 
+_verified: dict[str, bool] = {}
+
+
+def _hosted_matches(src: Path, entry: dict) -> bool:
+    """The local copy is the one the manifest describes (size, then SHA-256)."""
+    key = str(src)
+    if key not in _verified:
+        ok = src.is_file() and src.stat().st_size == entry["hosted_size"]
+        if ok:
+            h = hashlib.sha256()
+            with src.open("rb") as f:
+                for b in iter(lambda: f.read(16 << 20), b""):
+                    h.update(b)
+            ok = h.hexdigest() == entry["sha256"]
+        _verified[key] = ok
+    return _verified[key]
+
+
 def _link_hosted(a: model.Asset, d: Path) -> None:
+    """Link the local hosted copy into the tree for publish.py, but only when
+    it is the copy the manifest describes. Otherwise (absent, as on CI, or
+    stale on a build machine) nothing is linked, publish.py uploads nothing
+    and the published copy stays."""
     d.mkdir(parents=True, exist_ok=True)
     dst = d / a.hosted["name"]
     if dst.exists() or dst.is_symlink():
         dst.unlink()
-    dst.symlink_to(HOSTED / a.hosted["name"])
+    src = HOSTED / a.hosted["name"]
+    if not _hosted_matches(src, a.hosted):
+        if src.exists():
+            print(f"warn: {src} does not match its manifest entry; not linked, the published copy stays", flush=True)
+        return
+    dst.symlink_to(src)
 
 
 def build_period(c: model.Coll, title: str, p: str, its: list[model.Item], pdir: Path, rel: str, depth: int) -> None:

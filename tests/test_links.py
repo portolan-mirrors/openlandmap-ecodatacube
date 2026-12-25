@@ -25,9 +25,10 @@ def main() -> int:
                 continue
             t = (p.parent / h)
             if not t.exists():
-                # A hosted COG copy is a symlink to the conversion output,
-                # which only the machine that converted it has.
-                if t.is_symlink() and t.name in hosted:
+                # A hosted COG copy is linked only where the matching
+                # conversion output is on disk; elsewhere it is already
+                # published and the build leaves it out of the tree.
+                if t.name in hosted:
                     continue
                 errors.append(f"{p}: {rel} {h} does not resolve")
         if d.get("type") in ("Catalog", "Collection"):
