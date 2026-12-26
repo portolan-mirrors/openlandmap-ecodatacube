@@ -569,6 +569,7 @@ def build_collection(c: model.Coll, rel_dir: str, depth: int, renders_all: dict,
     coll["updated"] = prev["updated"] if prev and prev["digest"] == dg else now()
     updated_state[c.id] = {"digest": dg, "updated": coll["updated"]}
     write_json(cdir / "collection.json", coll)
+    c.default_render = default  # for the root README's list of departures from the SLD
     docs.write_collection_docs(c, coll, cdir, rel_dir, unit, period_children, default, thumbs.get(c.id, {}),
                                siblings)
     return coll

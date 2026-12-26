@@ -28,6 +28,8 @@ from pathlib import Path
 
 from rasterio.warp import transform_bounds
 
+from config import EMPTY_LAYERS
+
 COG = "image/tiff; application=geotiff; profile=cloud-optimized"
 GEOTIFF = "image/tiff; application=geotiff"
 
@@ -269,6 +271,12 @@ def load(upstream: Path, probe_path: Path, checksums_path: Path, hosted_path: Pa
                 if item is not None:
                     c.items.append(item)
             c.items.sort(key=lambda i: (i.start, i.id))
+            empty_etag = EMPTY_LAYERS.get(c.id)
+            if empty_etag and c.items and all(a.probe.get("etag") == empty_etag
+                                              for it in c.items for a in it.data()):
+                c.items = []
+                c.dropped.append(("collection", "every file holds only nodata (all years are one "
+                                                "byte-identical file of 0s)"))
             colls.append(c)
     ids = [c.id for c in colls]
     assert len(ids) == len(set(ids)), "collection ids collide after slugging"

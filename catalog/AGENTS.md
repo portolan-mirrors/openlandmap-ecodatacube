@@ -2,7 +2,7 @@
 
 Root catalog: `https://data.source.coop/portolan-mirrors/openlandmap-ecodatacube/catalog.json`.
 
-This is a Portolan mirror of OpenGeoHub's two static STAC catalogs. Every data asset is a COG on OpenGeoHub's own servers (`s3.openlandmap.org`, `s3.opengeohub.org`, `s3.ecodatacube.eu`, `s3.eu-central-1.wasabisys.com`), linked in place. Those hosts answer range requests with CORS, so read windows over HTTP; never download a whole file to read a few pixels. Check an asset's `file:size` first: some 30 m files are hundreds of gigabytes.
+This is a Portolan mirror of OpenGeoHub's two static STAC catalogs. Data assets are COGs on OpenGeoHub's own servers (`s3.openlandmap.org`, `s3.opengeohub.org`, `s3.ecodatacube.eu`, `s3.eu-central-1.wasabisys.com`), linked in place, with one exception: the OpenLandMap files that are striped GeoTIFFs (bulk density, organic carbon stock, one texture class depth) have a lossless COG copy hosted in this mirror as the `data` asset, with a relative href, and OpenGeoHub's original as the `source` asset. Resolve a relative href against the item's URL. Those hosts answer range requests with CORS, so read windows over HTTP; never download a whole file to read a few pixels. Check an asset's `file:size` first: some 30 m files are hundreds of gigabytes.
 
 ## Layout
 
@@ -46,7 +46,7 @@ with rasterio.open(href) as ds:
 print(value)  # 81, that is pH 8.1
 ```
 
-Each collection AGENTS.md has this recipe with its own href, a point that holds data, and the value it returns. Where no sampled window held data (some sparse EcoDataCube layers, and one empty layer), its recipe prints the file's grid instead.
+Each collection AGENTS.md has this recipe with its own href, a point that holds data, and the value it returns. Where no sampled window held data (some sparse EcoDataCube layers), its recipe prints the file's grid instead.
 
 ## Values are stored values
 

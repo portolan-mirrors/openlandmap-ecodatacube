@@ -456,6 +456,31 @@ def root_description() -> str:
     return (CATALOG / "description.md").read_text().strip()
 
 
+def render_departures(live: list) -> list[str]:
+    """Where a default render is not a copy of OpenGeoHub's SLD, generated
+    from the renders themselves so the list cannot drift."""
+    def link(c):
+        return f"[`{c.id}`]({c.rel_dir}/README.md#default-render)"
+    chosen = [c for c in live if (getattr(c, "default_render", None) or {}).get("_source") == "fallback"]
+    named = [c for c in live if (getattr(c, "default_render", None) or {}).get("_form") == "named"
+             and c not in chosen]
+    none = [c for c in live if getattr(c, "default_render", None) is None]
+    out = ["## Where a default render departs from the SLD", "",
+           "Most default renders reproduce OpenGeoHub's SLD, as a class table or a value table of "
+           "the SLD's ramp. These do not, and each collection README says why under \"Default render\":", ""]
+    if chosen:
+        out.append(f"- **Chosen by this mirror** ({len(chosen)}): the SLD has no usable colour map (an RGB "
+                   "channel selection or a plain grey ramp) or paints the data white on a light map, so the render is a grey stretch, `viridis` or a single dark-red value: "
+                   + ", ".join(link(c) for c in chosen) + ".")
+    if named:
+        out.append(f"- **Nearest named ramp** ({len(named)}): the stored values cannot be listed in a value table, "
+                   "so the render uses the browser ramp nearest the SLD's colours: "
+                   + ", ".join(link(c) for c in named) + ".")
+    if none:
+        out.append(f"- **No render** ({len(none)}): " + ", ".join(link(c) for c in none) + ".")
+    return out
+
+
 def write_root_docs(build: Path, built: dict, colls: list) -> None:
     live = [c for c in colls if c.items]
     by_src = {s: [c for c in live if c.src == s] for s in model.SUBCATALOGS}
@@ -464,6 +489,7 @@ def write_root_docs(build: Path, built: dict, colls: list) -> None:
         pj = f"{PUBLIC_BASE}/{s}/catalog.json"
         gen.append(f"| [{m['title']}]({browser_url(pj)}) ([docs]({s}/README.md)) | {len(by_src[s])} | "
                    f"{sum(len(c.items) for c in by_src[s])} |")
+    gen += ["", *render_departures(live)]
     write(build / "README.md", inject(CATALOG / "README.md", gen))
     write(build / "AGENTS.md", (CATALOG / "AGENTS.md").read_text())
 

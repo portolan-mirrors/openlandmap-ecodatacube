@@ -47,3 +47,12 @@ SAMPLE_HINTS = {
 # pick a regional window: for these the regional windows read as one flat
 # class (checked by eye on the contact sheet).
 THUMB_EXTENT = {"olm-grtgroup_usda-soiltax"}
+
+# Layers left out because every file holds only nodata, keyed to the ETag
+# that all of their data files share. Checked 2026-12-26 for
+# edc-lcv_landcover-334: its 20 yearly files are one 38 MB file (one
+# SHA-256), every pixel of its 1:64 overview is 0 (nodata), and sampled
+# full-resolution windows held no data; the sibling CORINE classes are
+# about 1 GB a year. When OpenGeoHub replaces the files, their ETag changes
+# and the collection is built again.
+EMPTY_LAYERS = {"edc-lcv_landcover-334": "a4400bab8296e00f9f57e5fbcba00555-10"}
