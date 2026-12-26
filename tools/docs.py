@@ -313,10 +313,15 @@ def write_collection_docs(c: model.Coll, coll: dict, cdir: Path, rel_dir: str, u
         readme += ["OpenGeoHub's STAC also states:", "", *stated, ""]
     readme += ["## Default render", "", *render_section(default, c), "",
                "## Quickstart", ""]
-    pixel_pointer = ("To read pixel values, use the range-read recipe in [AGENTS.md](AGENTS.md#recipes)."
-                     if (sample_meta or {}).get("point") else
-                     "No sampled window of this layer held data, so the recipe in [AGENTS.md](AGENTS.md#recipes) "
-                     "opens the COG and prints its grid rather than a pixel value.")
+    if (sample_meta or {}).get("point"):
+        pixel_pointer = "To read pixel values, use the range-read recipe in [AGENTS.md](AGENTS.md#recipes)."
+    elif sample_meta and "point" in sample_meta:
+        pixel_pointer = ("The layer is sparse: the one full-resolution window read around its sample point held "
+                         "no data, so the recipe in [AGENTS.md](AGENTS.md#recipes) opens the COG and prints its "
+                         "grid rather than a pixel value.")
+    else:
+        pixel_pointer = ("No pixel value was sampled for this layer, so the recipe in [AGENTS.md](AGENTS.md#recipes) "
+                         "opens the COG and prints its grid rather than a pixel value.")
     sql = sql_recipe(c)
     if sql:
         readme += [*sql, "", pixel_pointer, ""]
@@ -443,7 +448,8 @@ def write_group_docs(path: tuple, ttl: str, node: dict, built: dict, nodes: dict
         lines += ["", f"Collections here: {', '.join(f'`{i}`' for i in sorted(ids))}.",
                   f"CRS of their files: {', '.join(epsg)}. Licences: {', '.join(lics)}; check each collection's "
                   "`license`, they differ.", "",
-                  "Every collection has its own AGENTS.md with a recipe that reads one pixel over HTTP."]
+                  "Every collection has its own AGENTS.md with a recipe that opens its COG over HTTP and reads "
+                  "one pixel, or prints the grid where no pixel value was sampled."]
     if node["subs"]:
         lines += ["", "Subcatalogs: " + ", ".join(f"[{t}]({s}/AGENTS.md)" for s, t in sorted(node["subs"].items())) + "."]
     write(gdir / "AGENTS.md", "\n".join(lines))
