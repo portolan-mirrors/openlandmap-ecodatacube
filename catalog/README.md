@@ -21,7 +21,7 @@ Between them they cover soil properties and classes, GEDTM30 terrain and its der
 
 ## Known limitations
 
-- Some upstream layers are not here: vector datasets and links to third-party portals, layers whose files are missing upstream, and the UMD GLAD land cover change layers, whose 57 GB files are not cloud-optimized. Each sub-catalog README lists them with the reason.
+- Some upstream layers are not here: vector datasets and links to third-party portals, layers whose files are missing upstream, and the UMD GLAD land cover change layers, whose files are not cloud-optimized. Each sub-catalog README lists them with the reason.
 - Linked COGs over 1 GB that were uploaded in parts carry no `file:checksum`: their ETag is not a digest, this mirror does not download them, and the `file:checksum` values in OpenGeoHub's STAC do not match the bytes. rashid reports each as a PTL-AST-003 warning. Smaller files carry an SHA-256 this mirror computed by reading them, or the MD5 that a single-part ETag is.
 - Several upstream class layers have overviews built by averaging, so zoomed out they show codes that are not classes. Their READMEs say so.
 
