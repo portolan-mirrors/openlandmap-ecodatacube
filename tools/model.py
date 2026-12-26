@@ -239,6 +239,14 @@ def footprint(probe: dict) -> list[float] | None:
     return [max(-180.0, b[0]), max(-90.0, b[1]), min(180.0, b[2]), min(90.0, b[3])]
 
 
+def is_empty_layer(c: Coll, layers: dict[str, str] = EMPTY_LAYERS) -> bool:
+    """The collection is listed in EMPTY_LAYERS and every data file it has
+    still carries the recorded ETag of the empty file."""
+    etag = layers.get(c.id)
+    data = [a for it in c.items for a in it.data()]
+    return bool(etag and data and all(a.probe.get("etag") == etag for a in data))
+
+
 def load(upstream: Path, probe_path: Path, checksums_path: Path, hosted_path: Path | None = None) -> list[Coll]:
     probe = {}
     for line in probe_path.read_text().splitlines():
@@ -271,9 +279,7 @@ def load(upstream: Path, probe_path: Path, checksums_path: Path, hosted_path: Pa
                 if item is not None:
                     c.items.append(item)
             c.items.sort(key=lambda i: (i.start, i.id))
-            empty_etag = EMPTY_LAYERS.get(c.id)
-            if empty_etag and c.items and all(a.probe.get("etag") == empty_etag
-                                              for it in c.items for a in it.data()):
+            if is_empty_layer(c):
                 c.items = []
                 c.dropped.append(("collection", "every file holds only nodata (all years are one "
                                                 "byte-identical file of 0s)"))

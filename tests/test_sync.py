@@ -100,47 +100,25 @@ def check_removed_collection(errors):
 
 
 def check_empty_layer(errors):
-    """EMPTY_LAYERS drops a collection while every data file carries the
-    recorded ETag, and keeps it once one file differs. Runs on copies of the
-    harvested probe with the ETags set by the test, so it holds whatever
-    upstream currently serves."""
+    """is_empty_layer holds only while every data file of a listed
+    collection carries the recorded ETag (synthetic collections, no state)."""
     import model
-    from config import EMPTY_LAYERS, HOSTED, UPSTREAM, WORK
-    probe = WORK / "probe.jsonl"
-    if not EMPTY_LAYERS:
-        return
-    if not probe.exists():
-        errors.append("empty-layer check needs the harvested state (run tools/sync.py --pull-only)")
-        return
-    cid, etag = next(iter(EMPTY_LAYERS.items()))
-    rest = (WORK / "checksums.json", HOSTED / "manifest.json")
-    found = [c for c in model.load(UPSTREAM, probe, *rest) if c.id == cid]
-    if not found:
-        print(f"empty-layer check: {cid} is no longer upstream; skipped")
-        return
-    c = found[0]
-    hrefs = set()
-    for f in (UPSTREAM / c.src / c.uid).glob("*/*.json"):
-        for a in json.loads(f.read_text())["assets"].values():
-            if a["href"].endswith(".tif"):
-                hrefs.add(a["href"])
-    records = [json.loads(line) for line in probe.read_text().splitlines()]
 
-    def load_with(changed: str | None):
-        out = []
-        for r in records:
-            if r["href"] in hrefs:
-                r = {**r, "etag": "replaced-upstream" if r["href"] == changed else etag}
-            out.append(json.dumps(r))
-        with tempfile.TemporaryDirectory() as d:
-            p2 = Path(d) / "probe.jsonl"
-            p2.write_text("\n".join(out) + "\n")
-            return next(x for x in model.load(UPSTREAM, p2, *rest) if x.id == cid)
+    def coll(cid, etags):
+        items = [model.Item(id=f"i{k}", upstream={}, start="2000", end="2000", bbox=[0, 0, 1, 1], proj={},
+                            assets=[model.Asset(key="d", href=f"https://h/{k}.tif", kind="data", upstream={},
+                                                probe={"etag": e})])
+                 for k, e in enumerate(etags)]
+        return model.Coll(src="s", uid=cid, id=cid, upstream={}, theme="t", groups=[], items=items)
 
-    if load_with(None).items:
-        errors.append(f"{cid}: not dropped while every file carries the empty ETag")
-    if not load_with(sorted(hrefs)[0]).items:
-        errors.append(f"{cid}: still dropped after one file's ETag changed")
+    layers = {"x-empty": "E"}
+    cases = [(coll("x-empty", ["E", "E"]), True, "every file carries the empty ETag"),
+             (coll("x-empty", ["E", "F"]), False, "one file was replaced"),
+             (coll("x-empty", []), False, "no data files"),
+             (coll("x-other", ["E", "E"]), False, "not listed")]
+    for c, want, why in cases:
+        if model.is_empty_layer(c, layers) != want:
+            errors.append(f"is_empty_layer is {not want} when {why}")
 
 
 def main() -> int:
