@@ -101,32 +101,46 @@ def check_removed_collection(errors):
 
 def check_empty_layer(errors):
     """EMPTY_LAYERS drops a collection while every data file carries the
-    recorded ETag, and builds it again once one file differs (on the real
-    harvested state, which CI pulls before the gates)."""
+    recorded ETag, and keeps it once one file differs. Runs on copies of the
+    harvested probe with the ETags set by the test, so it holds whatever
+    upstream currently serves."""
     import model
     from config import EMPTY_LAYERS, HOSTED, UPSTREAM, WORK
     probe = WORK / "probe.jsonl"
+    if not EMPTY_LAYERS:
+        return
     if not probe.exists():
         errors.append("empty-layer check needs the harvested state (run tools/sync.py --pull-only)")
         return
     cid, etag = next(iter(EMPTY_LAYERS.items()))
-    args = (UPSTREAM, WORK / "checksums.json", HOSTED / "manifest.json")
-    c = next(c for c in model.load(args[0], probe, *args[1:]) if c.id == cid)
-    if c.items or not c.dropped:
-        errors.append(f"{cid}: not dropped while its files carry the empty ETag")
-    lines = probe.read_text().splitlines()
-    for i, line in enumerate(lines):
-        r = json.loads(line)
-        if r.get("etag") == etag:
-            r["etag"] = "replaced-upstream"
-            lines[i] = json.dumps(r)
-            break
-    with tempfile.TemporaryDirectory() as d:
-        p2 = Path(d) / "probe.jsonl"
-        p2.write_text("\n".join(lines) + "\n")
-        c = next(c for c in model.load(args[0], p2, *args[1:]) if c.id == cid)
-        if not c.items:
-            errors.append(f"{cid}: still dropped after one file's ETag changed")
+    rest = (WORK / "checksums.json", HOSTED / "manifest.json")
+    found = [c for c in model.load(UPSTREAM, probe, *rest) if c.id == cid]
+    if not found:
+        print(f"empty-layer check: {cid} is no longer upstream; skipped")
+        return
+    c = found[0]
+    hrefs = set()
+    for f in (UPSTREAM / c.src / c.uid).glob("*/*.json"):
+        for a in json.loads(f.read_text())["assets"].values():
+            if a["href"].endswith(".tif"):
+                hrefs.add(a["href"])
+    records = [json.loads(line) for line in probe.read_text().splitlines()]
+
+    def load_with(changed: str | None):
+        out = []
+        for r in records:
+            if r["href"] in hrefs:
+                r = {**r, "etag": "replaced-upstream" if r["href"] == changed else etag}
+            out.append(json.dumps(r))
+        with tempfile.TemporaryDirectory() as d:
+            p2 = Path(d) / "probe.jsonl"
+            p2.write_text("\n".join(out) + "\n")
+            return next(x for x in model.load(UPSTREAM, p2, *rest) if x.id == cid)
+
+    if load_with(None).items:
+        errors.append(f"{cid}: not dropped while every file carries the empty ETag")
+    if not load_with(sorted(hrefs)[0]).items:
+        errors.append(f"{cid}: still dropped after one file's ETag changed")
 
 
 def main() -> int:

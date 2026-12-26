@@ -74,7 +74,7 @@ def collection_description(c: model.Coll, title: str) -> str:
     else:
         render = "no render"
     return (f"{up}\n\n**In this mirror.** {c.src_title}'s layer `{c.uid}`, {what}. {where}; this catalog adds "
-            f"footprints read from the files, a stac-geoparquet item index and {render}. "
+            f"footprints read from the files, {'' if c.single_file else 'a stac-geoparquet item index and '}{render}. "
             f"Recipes and quirks are in [AGENTS.md](AGENTS.md).")
 
 

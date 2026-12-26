@@ -63,7 +63,8 @@ HOST = {
     "url": SOURCE_COOP,
     "email": CONTACT,
     "description": ("Maintains this catalog: STAC metadata, item indexes, renders, thumbnails and docs. "
-                    "OpenGeoHub's COGs stay on its own servers and are linked in place."),
+                    "OpenGeoHub's COGs stay on its own servers and are linked in place, except lossless COG "
+                    "copies of a few striped GeoTIFFs, which this mirror hosts."),
 }
 CONTACTS = [{"name": "Portolan Mirrors", "organization": "Portolan Mirrors", "roles": ["host", "maintainer"],
              "emails": [{"value": CONTACT}]}]
@@ -277,7 +278,8 @@ def style_file_asset(a: model.Asset) -> dict:
     if a.kind == "sld":
         return {"href": a.href, "type": SLD_TYPE, "roles": ["metadata"],
                 "title": "OpenGeoHub's Styled Layer Descriptor (SLD)",
-                "description": "The publisher's colour map, which this mirror's renders reproduce.",
+                "description": ("The publisher's colour map for the layer; the collection README's Default render "
+                                "says how closely this mirror's render follows it."),
                 **file_meta(a.probe.get("size"), a.checksum)}
     return {"href": a.href, "type": "application/xml", "roles": ["metadata"],
             "title": "OpenGeoHub's QGIS layer style (QML)",
