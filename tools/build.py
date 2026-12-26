@@ -502,8 +502,17 @@ def build_collection(c: model.Coll, rel_dir: str, depth: int, renders_all: dict,
     if th.exists():
         shutil.copyfile(th, cdir / "thumbnail.png")
         tinfo = thumbs.get(c.id, {})
-        what = ("a regional window read at full resolution" if tinfo.get("mode") == "regional"
-                else "the whole extent, read from the COG's overviews")
+        hint = docs.sample_hint(c)
+        if hint:
+            what = ("a full-resolution window centred on " + ", ".join(f"{v:g}" for v in hint)
+                    + " (lon, lat), not the whole extent")
+        elif tinfo.get("mode") == "regional":
+            what = "a regional window read at full resolution, not the whole extent"
+        elif tinfo.get("mode") == "extent-max":
+            what = ("the whole extent, with the maximum value under each thumbnail pixel and each drawn pixel "
+                    "grown by one, so sparse features show")
+        else:
+            what = "the whole extent, read from the COG's overviews"
         assets["thumbnail"] = {"href": "./thumbnail.png", "type": "image/png", "roles": ["thumbnail"],
                                "title": f"{title}: default render over a light basemap",
                                "description": f"A 3:2 preview of the default render: {what}.",

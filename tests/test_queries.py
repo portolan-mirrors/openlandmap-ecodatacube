@@ -2,7 +2,7 @@
 
 Offline (default): each collection README's row count, run with DuckDB on
 the local items.parquet. With --live: the same counts against the published
-URL, then every SQL and Python block of every AGENTS.md as written (root,
+URL, then every SQL and Python block of every AGENTS.md and README.md as written (root,
 sub-catalogs, groups, collections, periods): SQL must return a row, and a
 recipe that states its printed value must print it.
 """
@@ -24,13 +24,13 @@ STATED = re.compile(r"print\(value\)\s+#\s*([^,\s]+)")
 
 
 def run_guides(con, errors: list[str]) -> None:
-    """Every SQL and Python block of every published AGENTS.md, as written:
+    """Every SQL and Python block of every published AGENTS.md and README.md, as written:
     SQL must run and return a row; Python must run, and where it states the
     printed value (`print(value)  # 81`), print exactly that."""
     import contextlib
     import io
     ns_sql = ns_py = 0
-    for g in sorted(BUILD.rglob("AGENTS.md")):
+    for g in sorted([*BUILD.rglob("AGENTS.md"), *BUILD.rglob("README.md")]):
         rel = g.relative_to(BUILD).as_posix()
         text = g.read_text()
         for q in SQL.findall(text):

@@ -312,10 +312,13 @@ def write_collection_docs(c: model.Coll, coll: dict, cdir: Path, rel_dir: str, u
     if stated:
         readme += ["OpenGeoHub's STAC also states:", "", *stated, ""]
     readme += ["## Default render", "", *render_section(default, c), "",
-               "## Quickstart", "", *python_recipe(c, sample_meta), ""]
+               "## Quickstart", ""]
     sql = sql_recipe(c)
     if sql:
-        readme += [*sql, ""]
+        readme += [*sql, "", "To read pixel values, use the range-read recipe in [AGENTS.md](AGENTS.md#recipes).", ""]
+    else:
+        readme += ["This layer is one COG, carried as a collection asset, with no item index. To read pixel "
+                   "values, use the range-read recipe in [AGENTS.md](AGENTS.md#recipes).", ""]
     issues = known_issues(c, default, thumb)
     readme += ["## Known limitations", ""] + ([f"- {i}" for i in issues] or ["- None found beyond those in the "
                                                                           "sub-catalog's AGENTS.md."]) + [""]
@@ -347,7 +350,8 @@ def write_collection_docs(c: model.Coll, coll: dict, cdir: Path, rel_dir: str, u
         agents.append(f"- Items are grouped by {unit}: walk the `child` links, or query the item index instead.")
     agents += ["", "## Recipes", "", *python_recipe(c, sample_meta), ""]
     if sql:
-        agents += [*sql, ""]
+        agents += ["To list the files by date from the item index, use the DuckDB queries in "
+                   "[README.md](README.md#quickstart).", ""]
     rel = []
     for o in siblings.get("same_uid", []):
         rel.append(f"- `{o.id}` ({o.src_title}): the same layer id in the other sub-catalog, "
