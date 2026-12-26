@@ -53,10 +53,28 @@ def collection_description(c: model.Coll, title: str) -> str:
     up = linkify(model_clean(c.upstream.get("description", "")))
     n = len(c.items)
     what = ("one COG, carried as a collection asset" if c.single_file
-            else f"{n} item{'s' if n != 1 else ''}, each a period of {period_span(c)}")
-    return (f"{up}\n\n**In this mirror.** {c.src_title}'s layer `{c.uid}`, {what}. The COGs stay on "
-            f"OpenGeoHub's servers and are linked in place; this catalog adds footprints read from the files, "
-            f"a stac-geoparquet item index and a render in OpenGeoHub's own colours. "
+            else f"1 item, the period {period_span(c)}" if n == 1
+            else f"{n} items, one per period, {period_span(c)}")
+    data = [a for it in c.items for a in it.data()]
+    n_hosted = sum(1 for a in data if a.hosted)
+    if not n_hosted:
+        where = "The COGs stay on OpenGeoHub's servers and are linked in place"
+    else:
+        which = "All data assets are" if n_hosted == len(data) else f"{n_hosted} of {len(data)} data assets {'is' if n_hosted == 1 else 'are'}"
+        rest = "" if n_hosted == len(data) else ", and the other data assets are linked in place"
+        where = (f"{which} {'a lossless COG copy' if n_hosted == 1 else 'lossless COG copies'} hosted by this mirror, because OpenGeoHub's files are striped "
+                 f"GeoTIFFs; each original is kept as a `source` asset{rest}")
+    d = getattr(c, "default_render", None) or {}
+    if d.get("_source") == "fallback":
+        render = "a render chosen by this mirror, not OpenGeoHub's SLD (the README's Default render says why)"
+    elif d.get("_form") == "named":
+        render = "a render with the named ramp nearest OpenGeoHub's colours"
+    elif d:
+        render = "a render in OpenGeoHub's own colours"
+    else:
+        render = "no render"
+    return (f"{up}\n\n**In this mirror.** {c.src_title}'s layer `{c.uid}`, {what}. {where}; this catalog adds "
+            f"footprints read from the files, a stac-geoparquet item index and {render}. "
             f"Recipes and quirks are in [AGENTS.md](AGENTS.md).")
 
 

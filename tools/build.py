@@ -515,7 +515,10 @@ def build_collection(c: model.Coll, rel_dir: str, depth: int, renders_all: dict,
         for k, a in keys.items():
             t = a.probe["tif"]
             item_assets[k] = {"type": COG, "roles": ["data"], "title": k,
-                              "description": f"One COG per item on {a.href.split('/')[2]}, linked in place.",
+                              "description": (
+                                  "One COG per item: a lossless COG copy hosted by this mirror (relative href), "
+                                  f"with OpenGeoHub's striped original under `{k}-source`." if a.hosted else
+                                  f"One COG per item on {a.href.split('/')[2]}, linked in place."),
                               "bands": [band_of(t)]}
     summaries = {"proj:code": sorted({f"EPSG:{a.probe['tif']['epsg']}" for it in c.items for a in it.data()})}
     gsds = sorted({resolution_m(a.probe["tif"]) for it in c.items for a in it.data()})
@@ -569,7 +572,6 @@ def build_collection(c: model.Coll, rel_dir: str, depth: int, renders_all: dict,
     coll["updated"] = prev["updated"] if prev and prev["digest"] == dg else now()
     updated_state[c.id] = {"digest": dg, "updated": coll["updated"]}
     write_json(cdir / "collection.json", coll)
-    c.default_render = default  # for the root README's list of departures from the SLD
     docs.write_collection_docs(c, coll, cdir, rel_dir, unit, period_children, default, thumbs.get(c.id, {}),
                                siblings)
     return coll
@@ -675,6 +677,7 @@ def main() -> int:
     all_renders, defaults = {}, {}
     for c in live:
         all_renders[c.id], defaults[c.id] = collection_renders(c)
+        c.default_render = defaults[c.id]  # read by the descriptions and the root README
     if args.renders_only:
         (WORK / "renders.json").write_text(json.dumps({k: v for k, v in defaults.items() if v}, indent=0))
         print(f"renders for {sum(1 for v in defaults.values() if v)} of {len(live)} collections")

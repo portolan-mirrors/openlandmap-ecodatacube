@@ -5,7 +5,9 @@
 - an inconclusive HEAD keeps an asset's earlier probe record, and a new href
   with no answer fails the probe run;
 - fetch_upstream drops collections that left the catalog, so the next
-  upstream_changed() check settles to False.
+  upstream_changed() check settles to False;
+- EMPTY_LAYERS drops a layer only while its files are the recorded empty
+  file.
 """
 from __future__ import annotations
 
@@ -97,11 +99,42 @@ def check_removed_collection(errors):
             errors.append("upstream_changed() is True after the removal was processed")
 
 
+def check_empty_layer(errors):
+    """EMPTY_LAYERS drops a collection while every data file carries the
+    recorded ETag, and builds it again once one file differs (on the real
+    harvested state, which CI pulls before the gates)."""
+    import model
+    from config import EMPTY_LAYERS, HOSTED, UPSTREAM, WORK
+    probe = WORK / "probe.jsonl"
+    if not probe.exists():
+        errors.append("empty-layer check needs the harvested state (run tools/sync.py --pull-only)")
+        return
+    cid, etag = next(iter(EMPTY_LAYERS.items()))
+    args = (UPSTREAM, WORK / "checksums.json", HOSTED / "manifest.json")
+    c = next(c for c in model.load(args[0], probe, *args[1:]) if c.id == cid)
+    if c.items or not c.dropped:
+        errors.append(f"{cid}: not dropped while its files carry the empty ETag")
+    lines = probe.read_text().splitlines()
+    for i, line in enumerate(lines):
+        r = json.loads(line)
+        if r.get("etag") == etag:
+            r["etag"] = "replaced-upstream"
+            lines[i] = json.dumps(r)
+            break
+    with tempfile.TemporaryDirectory() as d:
+        p2 = Path(d) / "probe.jsonl"
+        p2.write_text("\n".join(lines) + "\n")
+        c = next(c for c in model.load(args[0], p2, *args[1:]) if c.id == cid)
+        if not c.items:
+            errors.append(f"{cid}: still dropped after one file's ETag changed")
+
+
 def main() -> int:
     errors: list[str] = []
     check_stages(errors)
     check_probe(errors)
     check_removed_collection(errors)
+    check_empty_layer(errors)
     return _common.fail(errors, "sync logic")
 
 

@@ -13,6 +13,7 @@ Every host that serves the COGs answered `curl -sI -H 'Origin: https://example.o
 - **Vector and pointer collections** (8 in OpenLandMap). They hold FlatGeobuf or Parquet files or point to third-party portals. A Portolan vector collection needs GeoParquet and PMTiles; the GEDI L2A file alone is 146 GB, and the OBIS Parquet's host sends no CORS headers. They belong in their own mirror.
 - **The UMD GLAD land cover change layers** (`lc_glad.glcluc`, `lc_glad.glcluc.change`). Their six 57 GB files are tiled with overviews, but their IFDs follow the data, so a browser must read past the whole file to open them, and rio-cogeo rejects them. Rewriting them would add about 340 GB to this mirror's hosting, over the 100 GB a mirror may add without sign-off.
 - **`edc-soilsuite`**: every file returns 404.
+- **`edc-lcv_landcover-334`** (burnt areas): its 20 yearly files are one 38 MB file (one SHA-256), every pixel of its 1:64 overview is 0, its nodata, and full-resolution windows held no data; the sibling CORINE classes are about 1 GB a year. `EMPTY_LAYERS` in `tools/config.py` keys the omission to that file's ETag, so the layer returns when OpenGeoHub replaces the files.
 - **VRT assets** typed as COGs (the Landsat GLAD RGB and other composites) and **assets that return 404**.
 
 ## Striped files are hosted as COGs

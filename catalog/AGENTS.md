@@ -2,7 +2,7 @@
 
 Root catalog: `https://data.source.coop/portolan-mirrors/openlandmap-ecodatacube/catalog.json`.
 
-This is a Portolan mirror of OpenGeoHub's two static STAC catalogs. Data assets are COGs on OpenGeoHub's own servers (`s3.openlandmap.org`, `s3.opengeohub.org`, `s3.ecodatacube.eu`, `s3.eu-central-1.wasabisys.com`), linked in place, with one exception: the OpenLandMap files that are striped GeoTIFFs (bulk density, organic carbon stock, one texture class depth) have a lossless COG copy hosted in this mirror as the `data` asset, with a relative href, and OpenGeoHub's original as the `source` asset. Resolve a relative href against the item's URL. Those hosts answer range requests with CORS, so read windows over HTTP; never download a whole file to read a few pixels. Check an asset's `file:size` first: some 30 m files are hundreds of gigabytes.
+This is a Portolan mirror of OpenGeoHub's two static STAC catalogs. Data assets are COGs on OpenGeoHub's own servers (`s3.openlandmap.org`, `s3.opengeohub.org`, `s3.ecodatacube.eu`, `s3.eu-central-1.wasabisys.com`), linked in place, with one exception: the OpenLandMap files that are striped GeoTIFFs (bulk density, organic carbon stock, one texture class depth) have a lossless COG copy hosted in this mirror under OpenGeoHub's asset key (role `data`), with a relative href, and OpenGeoHub's original under `<key>-source` (role `source`). Resolve a relative href against the item's URL. Those hosts answer range requests with CORS, so read windows over HTTP; never download a whole file to read a few pixels. Check an asset's `file:size` first: some 30 m files are hundreds of gigabytes.
 
 ## Layout
 
@@ -61,7 +61,7 @@ Each collection's `license` is the value OpenGeoHub states for that layer: CC-BY
 ## Known issues
 
 - Upstream `file:checksum` values do not match the bytes, so this mirror drops them. Files of 1 GB or less carry a SHA-256 this mirror computed, or the MD5 that a single-part ETag is. Larger files carry `file:size` only.
-- Some upstream layers are not mirrored: vector datasets, links to third-party portals, layers whose files return 404, the UMD GLAD land cover change layers, which are not cloud-optimized, and assets that are VRT mosaics. The sub-catalog READMEs list them.
+- Some upstream layers are not mirrored: vector datasets, links to third-party portals, layers whose files return 404 or hold only nodata, the UMD GLAD land cover change layers, which are not cloud-optimized, and assets that are VRT mosaics. The sub-catalog READMEs list them.
 - OpenLandMap's own STAC gives many footprints latitude first. This mirror's footprints come from the COG headers.
 - Some OpenLandMap files are striped GeoTIFFs. This mirror hosts lossless COG copies of them and keeps the originals as `source` assets.
 

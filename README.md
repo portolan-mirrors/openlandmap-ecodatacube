@@ -10,10 +10,11 @@ A [Portolan](https://www.portolan-sdi.org/) catalog of the two static STAC catal
 
 ## What is mirrored
 
-At the 2026-12-25 harvest the two upstream catalogs list 264 collections (104 OpenLandMap, 160 EcoDataCube). This mirror carries 253 of them, with 6,414 items; 51 are single COGs carried as collection assets. The other 11 are listed, with the reason, in each sub-catalog README:
+At the 2026-12-25 harvest the two upstream catalogs list 264 collections (104 OpenLandMap, 160 EcoDataCube). This mirror carries 252 of them, with 6,394 items; 51 are single COGs carried as collection assets. The other 12 are listed, with the reason, in each sub-catalog README:
 
 - 8 OpenLandMap collections that hold vector files or point to third-party portals, not rasters (GEDI L2A, FLUXNET, OBIS and others);
 - `edc-soilsuite`, whose every file returns 404;
+- `edc-lcv_landcover-334`, whose 20 yearly files are one file holding only nodata;
 - the two UMD GLAD land cover change collections, whose 57 GB files are tiled but not cloud-optimized (their IFDs sit at the end of the file). Rewriting them would mean hosting about 340 GB.
 
 Inside the mirrored collections, 588 asset references to VRT mosaics (typed as COGs upstream) and 90 that return 404 are left out. Each build lists every one in `dropped.json` in its work directory.
