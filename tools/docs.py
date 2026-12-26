@@ -313,12 +313,15 @@ def write_collection_docs(c: model.Coll, coll: dict, cdir: Path, rel_dir: str, u
         readme += ["OpenGeoHub's STAC also states:", "", *stated, ""]
     readme += ["## Default render", "", *render_section(default, c), "",
                "## Quickstart", ""]
+    pixel_pointer = ("To read pixel values, use the range-read recipe in [AGENTS.md](AGENTS.md#recipes)."
+                     if (sample_meta or {}).get("point") else
+                     "No sampled window of this layer held data, so the recipe in [AGENTS.md](AGENTS.md#recipes) "
+                     "opens the COG and prints its grid rather than a pixel value.")
     sql = sql_recipe(c)
     if sql:
-        readme += [*sql, "", "To read pixel values, use the range-read recipe in [AGENTS.md](AGENTS.md#recipes).", ""]
+        readme += [*sql, "", pixel_pointer, ""]
     else:
-        readme += ["This layer is one COG, carried as a collection asset, with no item index. To read pixel "
-                   "values, use the range-read recipe in [AGENTS.md](AGENTS.md#recipes).", ""]
+        readme += ["This layer is one COG, carried as a collection asset, with no item index. " + pixel_pointer, ""]
     issues = known_issues(c, default, thumb)
     readme += ["## Known limitations", ""] + ([f"- {i}" for i in issues] or ["- None found beyond those in the "
                                                                           "sub-catalog's AGENTS.md."]) + [""]
@@ -388,7 +391,8 @@ def write_period_docs(c: model.Coll, title: str, p: str, its: list, pdir: Path) 
         f"{len(its)} items of `{c.id}` from {its[0].start[:4]} to {its[-1].end[:4]}. Each item links its COGs on "
         "OpenGeoHub's servers. To find files by date, query the collection's "
         f"[item index]({PUBLIC_BASE}/{c.rel_dir}/items.parquet) rather than walking this subcatalog; "
-        "recipes are in the collection's [AGENTS.md](../AGENTS.md)."]))
+        "the by-date queries are in the collection's [README.md](../README.md#quickstart), and the pixel "
+        "recipe in its [AGENTS.md](../AGENTS.md#recipes)."]))
 
 
 # --- groups, sub-catalogs, root --------------------------------------------
